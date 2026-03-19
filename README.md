@@ -8,10 +8,12 @@ OpenAgent handles the full stack: real-time voice pipeline (STT → LLM → TTS)
 Customer call → STT → Agent (tools + policies) → TTS → Response
                               ↓
                       Call recorded + scored
-                              ↓
-                    Local model fine-tuned on best calls
-                              ↓
-                   More calls handled locally → lower cost
+                    ┌─────────┴──────────┐
+                    ↓                    ↓
+           Insights Pipeline      Self-improvement Loop
+         (cluster → analyze       (fine-tune local model
+          → recommend config       on best calls → lower
+          changes → track KPI)     cloud cost over time)
 ```
 
 ---
@@ -23,7 +25,7 @@ Customer call → STT → Agent (tools + policies) → TTS → Response
 - **Policy retrieval** — Markdown policies embedded and retrieved via ChromaDB at query time
 - **Scenario routing** — Structured conversation flows with conditional transitions
 - **Config versioning** — Draft → deploy → rollback with immutable snapshots
-- **Insights pipeline** — Automatically clusters call transcripts to surface patterns, failure modes, and improvement suggestions
+- **Insights pipeline** — Automatically fingerprints and K-means clusters friction calls, then uses an LLM to analyze each cluster, classify the fix type, draft a concrete config change (policy/scenario/rule), project its impact on your target KPI, and rank recommendations by estimated improvement — all on a configurable schedule
 - **Self-improvement loop** — Composite call scoring (escalation + LLM judge), cloud distillation, QLoRA fine-tuning on all qualifying calls
 - **Chat mode** — Full REST + WebSocket API for text-based deployments
 - **Dashboard** — Next.js UI for managing scenarios, policies, rules, and monitoring
@@ -49,15 +51,30 @@ Customer call → STT → Agent (tools + policies) → TTS → Response
               data/calls/{id}.json
               data/logs/calls.jsonl
                          │
-┌────────────────────────▼────────────────────────────────────────┐
-│                   SELF-IMPROVEMENT LOOP                          │
-│                                                                  │
-│  openagent improve                                               │
-│    1. Filter calls: score_pending=false, score >= 0.8           │
-│    2. Include high-scored cloud calls as distillation signal     │
-│    3. QLoRA fine-tune (Qwen2.5-1.5B via unsloth)               │
-│    4. Eval before/after → auto-promote if resolution rate improves│
-└─────────────────────────────────────────────────────────────────┘
+           ┌─────────────┴──────────────┐
+           ↓                            ↓
+┌──────────────────────────┐  ┌─────────────────────────────────────────┐
+│    INSIGHTS PIPELINE     │  │          SELF-IMPROVEMENT LOOP          │
+│  (runs on a schedule)    │  │          openagent improve              │
+│                          │  │                                         │
+│  1. Collect friction     │  │  1. Filter: score_pending=false,        │
+│     calls from window    │  │     score >= 0.8                        │
+│  2. Fingerprint each     │  │  2. Include high-scored cloud calls     │
+│     call with LLM        │  │     as distillation signal              │
+│  3. K-means cluster by   │  │  3. QLoRA fine-tune (Qwen2.5-1.5B)    │
+│     embedding similarity │  │     via unsloth                        │
+│  4. Analyze each cluster │  │  4. Eval before/after → auto-promote   │
+│     (root cause, pattern)│  │     if resolution rate improves        │
+│  5. Classify fix type    │  └─────────────────────────────────────────┘
+│     (policy/scenario/    │
+│      rule/behavior)      │
+│  6. Draft config change  │
+│  7. Project KPI impact   │
+│  8. Rank by delta        │
+│  9. Track accuracy of    │
+│     past recommendations │
+│ 10. Publish to dashboard │
+└──────────────────────────┘
 ```
 
 ### Call scoring
@@ -254,6 +271,47 @@ gsutil -m rsync -r gs://my-bucket/checkpoints/ ./checkpoints/
 # Update agent.yaml → llm.model: "checkpoints/iter-3" and deploy
 openagent deploy
 ```
+
+---
+
+## Insights Pipeline
+
+The insights pipeline runs automatically in the background while the agent is serving calls. It identifies what's causing failures and generates ranked, actionable config changes — without you having to dig through call logs manually.
+
+**How it works:**
+
+1. **Collect** — Loads all calls from a configurable time window (default: 7 days) and filters to "friction calls" — those that were escalated or scored below 0.75
+2. **Fingerprint** — Sends each friction call to the LLM to extract a structured fingerprint: what the customer wanted, where the agent failed, and what was missing
+3. **Cluster** — Embeds the fingerprints and runs K-means to group calls with similar failure patterns
+4. **Analyze** — For each cluster, the LLM identifies the root cause, what went wrong, and what config element is missing or incorrect
+5. **Classify** — Determines the fix type: `policy_gap`, `scenario_gap`, `rule_gap`, or `behavior_tuning`
+6. **Draft** — Generates a concrete, ready-to-apply config change (a new policy snippet, scenario branch, rule condition, etc.)
+7. **Project** — Estimates the KPI improvement if the recommendation is applied, calibrated against historical accuracy
+8. **Rank** — Sorts recommendations by projected impact delta
+9. **Track** — Monitors previously deployed recommendations and measures their actual KPI effect
+10. **Publish** — Saves recommendations to the dashboard with status: `generated → staged → deployed`
+
+**Target KPIs:** `deflection_rate` | `resolution_rate` | `escalation_rate` | `csat`
+
+**Configuration in `agent.yaml`:**
+
+```yaml
+insights:
+  enabled: true
+  target_kpi: "deflection_rate"
+  interval_minutes: 60     # how often the pipeline runs
+  window_days: 7           # how far back to look
+  num_clusters: 20         # max clusters to analyze
+  min_cluster_size: 5      # ignore clusters smaller than this
+```
+
+**Run manually:**
+
+```bash
+openagent insights
+```
+
+Recommendations appear in the dashboard under the Insights tab, ranked by projected impact. From there you can stage a change, review the draft, and deploy it — all tracked so OpenAgent can measure whether the fix actually moved the KPI.
 
 ---
 
