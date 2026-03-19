@@ -1,0 +1,39 @@
+.git
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+env/
+dist/
+build/
+*.egg-info/
+
+# Node
+node_modules/
+.next/
+out/
+
+# Runtime data (mounted as volumes)
+data/calls/
+data/logs/
+data/chroma/
+data/insights/
+checkpoints/
+
+# Internal / design files
+CLAUDE.md
+docs/
+files.txt
+*.png
+*.jpg
+*.jpeg
+*.md

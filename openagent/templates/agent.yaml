@@ -1,0 +1,82 @@
+name: "{{AGENT_NAME}}"
+description: "Customer support agent"
+
+personality:
+  tone: "professional, warm, concise"
+  greeting: "Hi, thanks for calling. How can I help you today?"
+  max_response_sentences: 2
+
+llm:
+  provider: "anthropic"
+  model: "claude-sonnet-4-6"
+  max_tokens: 512
+  temperature: 0.3
+
+voice:
+  stt:
+    provider: "deepgram"
+    model: "nova-2"
+    language: "en-US"
+  tts:
+    provider: "elevenlabs"
+    voice_id: "21m00Tcm4TlvDq8ikWAM"
+    model: "eleven_turbo_v2"
+
+behavior:
+  max_agentic_steps: 10
+  escalation_triggers:
+    - "customer requests human 3 times"
+    - "agent fails to resolve after 5 tool calls"
+    - "profanity detected"
+  confirmation_required:
+    - "process_refund"
+    - "cancel_order"
+  always_do:
+    - "look up the order before making decisions"
+    - "check refund eligibility before offering a refund"
+    - "send confirmation after any account action"
+
+policies:
+  source: "config/policies/"
+  embedding_model: "text-embedding-3-small"
+  retrieval_top_k: 5
+
+supporting_docs:
+  source: "config/supporting_docs/"
+  embedding_model: "text-embedding-3-small"
+
+scenarios:
+  source: "config/scenarios/"
+  fallback_behavior: "freeform"
+
+rules:
+  source: "config/rules/"
+
+context:
+  max_tokens: 128000
+  warning_threshold: 0.75
+  critical_threshold: 0.90
+  strategy: "rolling_summary"
+
+improvement:
+  enabled: true
+  min_calls_before_training: 200
+  score_threshold: 0.8
+  base_model: "Qwen/Qwen2.5-1.5B-Instruct"
+  training:
+    method: "qlora"
+    rank: 16
+    alpha: 16
+    learning_rate: 2e-4
+    epochs: 2
+    batch_size: 2
+  auto_promote: false
+  llm_judge_enabled: true          # async LLM-as-judge scoring (70% weight on final score)
+
+channels:
+  voice: true
+  chat: true
+  websocket_port: 8080
+  phone:
+    enabled: false       # set true + add TWILIO_* keys to .env to enable
+    provider: twilio

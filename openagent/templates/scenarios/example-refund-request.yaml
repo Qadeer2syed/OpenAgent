@@ -1,0 +1,67 @@
+name: "Refund request"
+description: "Handle a customer request for a refund"
+trigger: "customer wants a refund or return"
+
+steps:
+  - id: gather_info
+    say: "I'm sorry to hear you'd like a return. Could you please provide your order ID so I can look into this for you?"
+    transitions:
+      - condition: "order_id_provided"
+        goto: check_eligibility
+      - condition: "order_id_not_available"
+        goto: escalation
+
+  - id: check_eligibility
+    say: "Let me check your order and verify your refund eligibility."
+    tools: [lookup_order, check_refund_eligibility]
+    transitions:
+      - condition: "eligible_for_full_refund"
+        goto: confirm_refund
+      - condition: "eligible_for_store_credit"
+        goto: offer_credit
+      - condition: "not_eligible"
+        goto: explain_policy
+
+  - id: confirm_refund
+    say: "Great news — your order qualifies for a full refund. I'll process ${amount} back to your original payment method. Shall I go ahead?"
+    tools: [process_refund]
+    transitions:
+      - condition: "customer_confirms"
+        goto: closing
+      - condition: "customer_declines"
+        goto: closing
+
+  - id: offer_credit
+    say: "Based on your purchase date, I can offer you store credit instead of a refund. Would that work for you?"
+    transitions:
+      - condition: "customer_accepts_credit"
+        goto: process_credit
+      - condition: "customer_declines"
+        goto: escalation
+
+  - id: explain_policy
+    say: "I'm sorry, but based on our policy, this item isn't eligible for a refund. I can explain why, or connect you with a specialist if you'd like to discuss further."
+    transitions:
+      - condition: "customer_wants_explanation"
+        goto: explain_policy
+      - condition: "customer_wants_human"
+        goto: escalation
+
+  - id: process_credit
+    say: "I've added store credit to your account. You'll see it reflected within 24 hours."
+    tools: [send_confirmation]
+    transitions:
+      - condition: "done"
+        goto: closing
+
+  - id: closing
+    say: "Is there anything else I can help you with today?"
+    transitions:
+      - condition: "nothing_else"
+        goto: end
+      - condition: "more_help_needed"
+        goto: gather_info
+
+  - id: escalation
+    type: builtin
+    tool: escalate_to_human

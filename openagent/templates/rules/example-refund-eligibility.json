@@ -1,0 +1,35 @@
+{
+  "name": "refund_eligibility",
+  "description": "Determines refund type based on purchase age and item category",
+  "rules": [
+    {
+      "condition": { "days_since_purchase": "<=30", "item_category": "electronics" },
+      "result": { "action": "full_refund", "requires": "original_packaging" }
+    },
+    {
+      "condition": { "days_since_purchase": ">30", "days_since_purchase_max": "<=60", "item_category": "electronics" },
+      "result": { "action": "store_credit_only" }
+    },
+    {
+      "condition": { "days_since_purchase": ">60", "item_category": "electronics" },
+      "result": { "action": "no_refund", "reason": "outside_return_window" }
+    },
+    {
+      "condition": { "days_since_purchase": "<=30", "item_category": "clothing" },
+      "result": { "action": "full_refund", "requires": "tags_attached" }
+    },
+    {
+      "condition": { "days_since_purchase": ">30", "item_category": "clothing" },
+      "result": { "action": "store_credit_only" }
+    },
+    {
+      "condition": { "days_since_purchase": "<=30", "item_category": "general" },
+      "result": { "action": "full_refund" }
+    },
+    {
+      "condition": { "days_since_purchase": ">30", "item_category": "general" },
+      "result": { "action": "store_credit_only" }
+    }
+  ],
+  "default": { "action": "escalate", "reason": "no_matching_rule" }
+}

@@ -1,0 +1,17 @@
+name: OpenAgent Dev
+
+llm:
+  provider: anthropic
+  model: claude-haiku-4-5-20251001
+  api_key: ${ANTHROPIC_API_KEY}
+  max_tokens: 1024
+  temperature: 0.3
+
+insights:
+  enabled: true
+  interval_minutes: 60
+  window_days: 7
+  target_kpi: deflection_rate
+  min_cluster_size: 3
+  num_clusters: 20
+  fingerprint_model: claude-haiku-4-5-20251001

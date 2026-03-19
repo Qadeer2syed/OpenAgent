@@ -1,0 +1,97 @@
+tools:
+  # ── on_call_start: fire automatically when call connects ──────────────────
+  # These pre-load customer context BEFORE the agent speaks.
+
+  - name: identify_customer
+    description: "Look up the customer from their phone number"
+    trigger: "on_call_start"
+    endpoint: "https://api.example.com/customers/by-phone/{caller_id}"
+    method: GET
+    auth: "bearer_token"
+    auth_token: "${EXAMPLE_API_TOKEN}"
+    injects_context: true
+    response_mapping:
+      customer_name: "$.name"
+      customer_id: "$.id"
+      account_tier: "$.tier"
+
+  # ── on_demand: agent decides when to call ─────────────────────────────────
+
+  - name: lookup_order
+    description: "Look up order details by order ID. Use when customer mentions an order."
+    trigger: "on_demand"
+    endpoint: "https://api.example.com/orders/{order_id}"
+    method: GET
+    auth: "bearer_token"
+    auth_token: "${EXAMPLE_API_TOKEN}"
+    parameters:
+      order_id:
+        type: string
+        required: true
+        description: "The order ID, e.g. ORD-1234"
+    response_mapping:
+      status: "$.status"
+      total: "$.total_amount"
+      delivery_eta: "$.estimated_delivery"
+
+  - name: process_refund
+    description: "Process a refund. Only call after confirming eligibility and getting customer approval."
+    trigger: "on_demand"
+    endpoint: "https://api.example.com/refunds"
+    method: POST
+    auth: "bearer_token"
+    auth_token: "${EXAMPLE_API_TOKEN}"
+    requires_confirmation: true
+    parameters:
+      order_id:
+        type: string
+        required: true
+      amount:
+        type: number
+        required: true
+      reason:
+        type: string
+        required: true
+
+  - name: create_ticket
+    description: "Create a support ticket for issues that cannot be resolved on this call."
+    trigger: "on_demand"
+    endpoint: "https://api.example.com/tickets"
+    method: POST
+    parameters:
+      subject:
+        type: string
+        required: true
+      description:
+        type: string
+        required: true
+      priority:
+        type: string
+        enum: [low, medium, high, urgent]
+        required: true
+
+  # ── builtin: handled by the framework ─────────────────────────────────────
+
+  - name: escalate_to_human
+    description: "Transfer the call to a human agent. Use only when you cannot resolve the issue."
+    type: "builtin"
+    parameters:
+      reason:
+        type: string
+        required: true
+      priority:
+        type: string
+        enum: [normal, high, urgent]
+
+  - name: initiate_secondary_call
+    description: "Spin up a parallel outbound call to an internal rep or department to gather info."
+    type: "builtin"
+    parameters:
+      target:
+        type: string
+        required: true
+        description: "Department or rep to call, e.g. 'billing', 'warehouse'"
+      query:
+        type: string
+        required: true
+        description: "What info to gather from the secondary call"

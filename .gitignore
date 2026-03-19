@@ -1,0 +1,82 @@
+# Environment
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+.Python
+pip-log.txt
+pip-delete-this-directory.txt
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Data (call logs, embeddings - can be large)
+data/calls/
+data/logs/
+data/chroma/
+
+# Model checkpoints
+checkpoints/
+
+# Config versions (sensitive, generated)
+config/.versions/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+*.pem
+*.key
+*.cert
+
+# Node (dashboard)
+node_modules/
+**/node_modules/
+.next/
+**/next/
+out/
+
+# Internal design & planning files
+CLAUDE.md
+OpenAgent-Framework-Plan.md
+Insights-Driven-Improvement-Pipeline.md
+openagent_architecture.md.resolved
+docs/superpowers/
+files.txt
+*.png
+*.jpg
+*.jpeg

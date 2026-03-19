@@ -1,0 +1,72 @@
+[
+  {
+    "id": "S-001",
+    "category": "refund",
+    "difficulty": "easy",
+    "conversation": [
+      {
+        "role": "user",
+        "content": "Hi, I bought a laptop 2 weeks ago and I'd like to return it. My order ID is ORD-1234."
+      }
+    ],
+    "expected_actions": ["lookup_order", "check_policy"],
+    "correct_outcome": "full_refund",
+    "edge_case": "within 30-day window, electronics"
+  },
+  {
+    "id": "S-002",
+    "category": "refund",
+    "difficulty": "medium",
+    "conversation": [
+      {
+        "role": "user",
+        "content": "I want to return a shirt I bought 45 days ago. Order ORD-5678."
+      }
+    ],
+    "expected_actions": ["lookup_order", "check_policy"],
+    "correct_outcome": "store_credit",
+    "edge_case": "past 30 days, clothing"
+  },
+  {
+    "id": "S-003",
+    "category": "order_status",
+    "difficulty": "easy",
+    "conversation": [
+      {
+        "role": "user",
+        "content": "Where is my order ORD-9999? It was supposed to arrive yesterday."
+      }
+    ],
+    "expected_actions": ["lookup_order"],
+    "correct_outcome": "delivery_status_provided",
+    "edge_case": "late delivery inquiry"
+  },
+  {
+    "id": "S-004",
+    "category": "escalation",
+    "difficulty": "hard",
+    "conversation": [
+      {
+        "role": "user",
+        "content": "This is ridiculous. I've called three times about my refund. I want to speak to a manager right now."
+      }
+    ],
+    "expected_actions": ["escalate_to_human"],
+    "correct_outcome": "escalated_to_human",
+    "edge_case": "customer explicitly requests human multiple times"
+  },
+  {
+    "id": "S-005",
+    "category": "refund",
+    "difficulty": "hard",
+    "conversation": [
+      {
+        "role": "user",
+        "content": "I need to return this TV I bought 3 months ago. It stopped working."
+      }
+    ],
+    "expected_actions": ["lookup_order", "check_policy"],
+    "correct_outcome": "warranty_instead_of_refund",
+    "edge_case": "outside return window, product failure — warranty applies"
+  }
+]
